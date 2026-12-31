@@ -19,7 +19,7 @@ public class EducationEnchantment extends Enchantment {
         if (!killed.shouldDropExperience())
             return 1.0F;
         float lvl = (float) ModEnchantments.level(ModEnchantments.EDUCATION, killer);
-        return (lvl / 2.0F) + 1.0F;
+        return 1.0F + lvl * ModConfig.COMMON.educationXpPerLevel.get().floatValue();
     }
 
     @Override

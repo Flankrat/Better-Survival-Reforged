@@ -197,7 +197,7 @@ public class CommonEventHandler {
                         + level * ModConfig.COMMON.disarmModifier.get();
                 if (attacker.getRandom().nextFloat() < disarmChance) {
                     ItemStack targetWeapon = target.getMainHandItem();
-                    if (!targetWeapon.isEmpty()) {
+                    if (com.mx.bettersurvival.combat.DisarmRules.canDisarm(target, targetWeapon)) {
                         target.spawnAtLocation(targetWeapon.copy());
                         target.setItemSlot(EquipmentSlot.MAINHAND, ItemStack.EMPTY);
                     }
