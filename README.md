@@ -30,7 +30,7 @@ Five new weapon categories, each with a full material tier progression (Wood →
 25+ unique enchantments including:
 
 - **Vampirism** — Heal on hit
-- **Education** — Bonus XP
+- **Education** — Bonus XP (`educationXpPerLevel` sets how much per level)
 - **Assassinate** — Enhanced backstab damage
 - **Bash** — Stun on hit
 - **Combo** — Increasing damage per consecutive hit
@@ -38,6 +38,12 @@ Five new weapon categories, each with a full material tier progression (Wood →
 - **Arrow Recovery / Multishot / Rapid Fire / Range** — Ranged enhancements
 - **Tunneling / Diamonds Everywhere / Versatility** — Mining improvements
 - **Agility / High Jump / Vitality** — Armor boosts
+
+### Disarming
+
+A battle axe can't disarm the entity types in the tag `bettersurvival:disarm_immune` (`tags/entity_types`), and never
+knocks away the items in `bettersurvival:cannot_be_disarmed` (`tags/items`). Both are empty by default; fill them with a
+data pack to protect bosses or special weapons.
 
 ## 🧪 Potion System
 

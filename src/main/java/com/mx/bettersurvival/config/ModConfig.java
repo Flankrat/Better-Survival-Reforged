@@ -57,6 +57,7 @@ public class ModConfig {
                 public final ForgeConfigSpec.IntValue diamondsEverywhereLevel;
                 public final ForgeConfigSpec.IntValue disarmLevel;
                 public final ForgeConfigSpec.IntValue educationLevel;
+                public final ForgeConfigSpec.DoubleValue educationXpPerLevel;
                 public final ForgeConfigSpec.IntValue flingLevel;
                 public final ForgeConfigSpec.IntValue heavyLevel;
                 public final ForgeConfigSpec.IntValue highJumpLevel;
@@ -219,6 +220,9 @@ public class ModConfig {
                         diamondsEverywhereLevel = builder.defineInRange("diamondsEverywhereMaxLevel", 3, 0, 10);
                         disarmLevel = builder.defineInRange("disarmMaxLevel", 1, 0, 10);
                         educationLevel = builder.defineInRange("educationMaxLevel", 3, 0, 10);
+                        educationXpPerLevel = builder.comment(
+                                        "Extra experience per level of Education: a kill gives 1 + this x level times its experience.")
+                                        .defineInRange("educationXpPerLevel", 0.5, 0.0, 10.0);
                         flingLevel = builder.defineInRange("flingMaxLevel", 2, 0, 10);
                         heavyLevel = builder.defineInRange("heavyMaxLevel", 1, 0, 10);
                         highJumpLevel = builder.defineInRange("highJumpMaxLevel", 2, 0, 10);
