@@ -3,6 +3,7 @@ package com.mx.bettersurvival.init;
 import com.mojang.serialization.Codec;
 import com.mx.bettersurvival.BetterSurvival;
 import com.mx.bettersurvival.loot.ChestLootModifier;
+import com.mx.bettersurvival.loot.DiamondsEverywhereModifier;
 import net.minecraftforge.common.loot.IGlobalLootModifier;
 import net.minecraftforge.registries.DeferredRegister;
 import net.minecraftforge.registries.ForgeRegistries;
@@ -14,4 +15,7 @@ public class ModLootModifiers {
 
     public static final RegistryObject<Codec<ChestLootModifier>> CHEST_LOOT = LOOT_MODIFIERS
             .register("chest_loot", ChestLootModifier.CODEC);
+
+    public static final RegistryObject<Codec<DiamondsEverywhereModifier>> DIAMONDS_EVERYWHERE = LOOT_MODIFIERS
+            .register("diamonds_everywhere", DiamondsEverywhereModifier.CODEC);
 }
