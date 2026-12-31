@@ -109,26 +109,26 @@ public class ScanReproTests {
 
     // ---------- #2: Diamonds Everywhere ----------
 
-    /** A claim mod cancels the break at LOWEST priority: no diamond may drop (the stone stays, so it can be mined again). */
+    /** A claim mod cancels the break at LOWEST priority: no diamond may drop (the ore stays, so it can be mined again). */
     @GameTest(template = T)
     public static void diamondsNotOnCancelledBreak(GameTestHelper h) {
         TestKit.Mock m = TestKit.player(h, 5, 2, 3, GameType.SURVIVAL, 0);
-        BlockPos stone = h.absolutePos(new BlockPos(5, 1, 5));
-        h.getLevel().setBlockAndUpdate(stone, Blocks.STONE.defaultBlockState());
+        BlockPos ore = h.absolutePos(new BlockPos(5, 1, 5));
+        h.getLevel().setBlockAndUpdate(ore, Blocks.COAL_ORE.defaultBlockState());
         m.player().setItemInHand(InteractionHand.MAIN_HAND, enchanted(Items.DIAMOND_PICKAXE, ModEnchantments.DIAMONDS, 100));
         Consumer<BlockEvent.BreakEvent> claim = e -> e.setCanceled(true);
         MinecraftForge.EVENT_BUS.addListener(EventPriority.LOWEST, claim);
         try {
-            m.player().gameMode.destroyBlock(stone);
+            m.player().gameMode.destroyBlock(ore);
         } finally {
             MinecraftForge.EVENT_BUS.unregister(claim);
         }
         h.runAfterDelay(3, () -> {
             int diamonds = diamonds(h);
-            boolean stoneLeft = h.getLevel().getBlockState(stone).is(Blocks.STONE);
+            boolean oreLeft = h.getLevel().getBlockState(ore).is(Blocks.COAL_ORE);
             TestKit.remove(h, m);
             TestKit.result(h, "#2 diamonds on cancelled break", diamonds == 0,
-                    diamonds + " diamond(s) dropped, stone " + (stoneLeft ? "still there" : "gone"));
+                    diamonds + " diamond(s) dropped, ore " + (oreLeft ? "still there" : "gone"));
         });
     }
 
@@ -136,10 +136,10 @@ public class ScanReproTests {
     @GameTest(template = T)
     public static void diamondsNotInCreative(GameTestHelper h) {
         TestKit.Mock m = TestKit.player(h, 5, 2, 3, GameType.CREATIVE, 0);
-        BlockPos stone = h.absolutePos(new BlockPos(5, 1, 5));
-        h.getLevel().setBlockAndUpdate(stone, Blocks.STONE.defaultBlockState());
+        BlockPos ore = h.absolutePos(new BlockPos(5, 1, 5));
+        h.getLevel().setBlockAndUpdate(ore, Blocks.COAL_ORE.defaultBlockState());
         m.player().setItemInHand(InteractionHand.MAIN_HAND, enchanted(Items.DIAMOND_PICKAXE, ModEnchantments.DIAMONDS, 100));
-        m.player().gameMode.destroyBlock(stone);
+        m.player().gameMode.destroyBlock(ore);
         h.runAfterDelay(3, () -> {
             int diamonds = diamonds(h);
             TestKit.remove(h, m);
@@ -147,19 +147,58 @@ public class ScanReproTests {
         });
     }
 
-    /** Still works: a real survival break with level 100 (100%) drops a diamond. */
+    /** Still works: a real survival break of an ore with level 100 (100%) drops a diamond. */
     @GameTest(template = T)
     public static void diamondsStillDrop(GameTestHelper h) {
         TestKit.Mock m = TestKit.player(h, 5, 2, 3, GameType.SURVIVAL, 0);
-        BlockPos stone = h.absolutePos(new BlockPos(5, 1, 5));
-        h.getLevel().setBlockAndUpdate(stone, Blocks.STONE.defaultBlockState());
+        BlockPos ore = h.absolutePos(new BlockPos(5, 1, 5));
+        h.getLevel().setBlockAndUpdate(ore, Blocks.COAL_ORE.defaultBlockState());
         m.player().setItemInHand(InteractionHand.MAIN_HAND, enchanted(Items.DIAMOND_PICKAXE, ModEnchantments.DIAMONDS, 100));
-        m.player().gameMode.destroyBlock(stone);
+        m.player().gameMode.destroyBlock(ore);
         h.runAfterDelay(3, () -> {
             int diamonds = diamonds(h);
             TestKit.remove(h, m);
             TestKit.result(h, "#2 diamonds still work", diamonds == 1, diamonds + " diamond(s) dropped");
         });
+    }
+
+    /** Breaks one block in survival with a level 100 pickaxe and checks that no diamond drops. */
+    private static void noDiamondFrom(GameTestHelper h, net.minecraft.world.level.block.Block block, String id) {
+        TestKit.Mock m = TestKit.player(h, 5, 2, 3, GameType.SURVIVAL, 0);
+        BlockPos pos = h.absolutePos(new BlockPos(5, 1, 5));
+        h.getLevel().setBlockAndUpdate(pos, block.defaultBlockState());
+        m.player().setItemInHand(InteractionHand.MAIN_HAND, enchanted(Items.NETHERITE_PICKAXE, ModEnchantments.DIAMONDS, 100));
+        m.player().gameMode.destroyBlock(pos);
+        h.runAfterDelay(3, () -> {
+            int diamonds = diamonds(h);
+            TestKit.remove(h, m);
+            TestKit.result(h, id, diamonds == 0, diamonds + " diamond(s) dropped");
+        });
+    }
+
+    /** It works on ores, not on plain stone. */
+    @GameTest(template = T)
+    public static void diamondsNotFromStone(GameTestHelper h) {
+        noDiamondFrom(h, Blocks.STONE, "diamonds from stone");
+    }
+
+    /** An ore that drops itself gives none: it could be placed and mined again for more. */
+    @GameTest(template = T)
+    public static void diamondsNotFromOreDroppingItself(GameTestHelper h) {
+        noDiamondFrom(h, Blocks.ANCIENT_DEBRIS, "diamonds from an ore that drops itself");
+    }
+
+    /** 2% per level: level 10 gives about 800 diamonds from 4000 ores (20%). */
+    @GameTest(template = T)
+    public static void diamondsChancePerLevel(GameTestHelper h) {
+        ItemStack pick = enchanted(Items.DIAMOND_PICKAXE, ModEnchantments.DIAMONDS, 10);
+        BlockPos pos = h.absolutePos(new BlockPos(5, 1, 5));
+        int diamonds = 0;
+        for (int i = 0; i < 4000; i++) {
+            diamonds += net.minecraft.world.level.block.Block.getDrops(Blocks.COAL_ORE.defaultBlockState(), h.getLevel(), pos, null, null, pick)
+                    .stream().filter(s -> s.is(Items.DIAMOND)).mapToInt(ItemStack::getCount).sum();
+        }
+        TestKit.result(h, "diamonds chance", diamonds > 660 && diamonds < 940, diamonds + " diamonds from 4000 ores, expected about 800");
     }
 
     // ---------- #3: water bottle into an empty cauldron ----------

@@ -12,7 +12,6 @@ import com.mx.bettersurvival.items.HammerItem;
 import com.mx.bettersurvival.items.NunchakuItem;
 import com.mx.bettersurvival.items.CustomWeaponItem;
 import com.mx.bettersurvival.items.SpearItem;
-import net.minecraft.tags.BlockTags;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.Entity;
@@ -438,8 +437,7 @@ public class CommonEventHandler {
 
     /**
      * LOWEST priority, and not called for a cancelled event: claim/protection mods cancel BreakEvent at normal or low
-     * priority, and when this ran first the diamond (and Tunneling's extra blocks) came out of a break that was then
-     * cancelled, so the same protected stone could be mined for diamonds again and again.
+     * priority, and when this ran first Tunneling's extra blocks were mined for a break that was then cancelled.
      */
     @SubscribeEvent(priority = EventPriority.LOWEST)
     public static void onBlockBreak(BlockEvent.BreakEvent event) {
@@ -462,25 +460,6 @@ public class CommonEventHandler {
                 } finally {
                     isMiningTunneling = false;
                 }
-            }
-        }
-
-        int diamondsLevel = ModEnchantments.level(ModEnchantments.DIAMONDS, tool);
-        // creative breaks drop nothing, so no diamond either
-        if (diamondsLevel > 0 && isStoneBlock(state) && !player.isCreative()) {
-            float chance = diamondsLevel * 0.01F;
-            if (player.getRandom().nextFloat() < chance) {
-                Level level = player.level();
-                net.minecraft.core.BlockPos pos = event.getPos();
-                // Even at LOWEST a mod registered after us can still cancel the break, so the diamond is spawned once
-                // the break has finished (server.tell runs it after this tick's work), and only if the block really
-                // is gone.
-                net.minecraft.server.MinecraftServer server = level.getServer();
-                server.tell(new net.minecraft.server.TickTask(server.getTickCount(), () -> {
-                    if (level.getBlockState(pos) == state) return; // the break was cancelled
-                    level.addFreshEntity(new ItemEntity(level, pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5,
-                            new ItemStack(Items.DIAMOND)));
-                }));
             }
         }
     }
@@ -513,11 +492,6 @@ public class CommonEventHandler {
         if (!left.isEmpty() && !player.getInventory().add(left)) {
             player.drop(left, false);
         }
-    }
-
-    private static boolean isStoneBlock(BlockState state) {
-        return state.is(BlockTags.BASE_STONE_OVERWORLD)
-                || state.is(BlockTags.BASE_STONE_NETHER);
     }
 
     @SubscribeEvent
