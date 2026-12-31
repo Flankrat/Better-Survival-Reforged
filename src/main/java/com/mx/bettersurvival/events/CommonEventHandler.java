@@ -12,7 +12,6 @@ import com.mx.bettersurvival.items.HammerItem;
 import com.mx.bettersurvival.items.NunchakuItem;
 import com.mx.bettersurvival.items.CustomWeaponItem;
 import com.mx.bettersurvival.items.SpearItem;
-import net.minecraft.tags.BlockTags;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.Entity;
@@ -212,7 +211,16 @@ public class CommonEventHandler {
 
         if (weapon.getItem() instanceof NunchakuItem && isDirectAttack) {
             attacker.getCapability(ModCapabilities.NUNCHAKU_COMBO).ifPresent(combo -> {
-                multiplyDamage(event, combo.getComboPower() + 1.0F);
+                if (ModConfig.COMMON.nunchakuComboScalesWeaponDamage.get()) {
+                    // Per-hit scaling: start low and climb each hit; only the weapon's base damage is scaled
+                    float factor = (float) Math.min(ModConfig.COMMON.nunchakuComboCap.get(),
+                            ModConfig.COMMON.nunchakuComboStart.get() + combo.getComboPower());
+                    if (!(BetterSurvival.isPmlLoaded
+                            && com.mx.bettersurvival.integration.PmlCompat.scaleWeaponDamage(event.getSource(), factor)))
+                        event.setAmount(event.getAmount() * factor);
+                } else {
+                    multiplyDamage(event, combo.getComboPower() + 1.0F);
+                }
             });
         }
 
@@ -427,10 +435,17 @@ public class CommonEventHandler {
         });
     }
 
-    @SubscribeEvent
+    /**
+     * LOWEST priority, and not called for a cancelled event: claim/protection mods cancel BreakEvent at normal or low
+     * priority, and when this ran first Tunneling's extra blocks were mined for a break that was then cancelled.
+     */
+    @SubscribeEvent(priority = EventPriority.LOWEST)
     public static void onBlockBreak(BlockEvent.BreakEvent event) {
         Player player = event.getPlayer();
         if (player.level().isClientSide)
+            return;
+        // the hammer asking protection mods whether it may crush a block: not a real break
+        if (com.mx.bettersurvival.recipe.CrushingRecipe.checkingPermission)
             return;
 
         BlockState state = event.getState();
@@ -445,20 +460,6 @@ public class CommonEventHandler {
                 } finally {
                     isMiningTunneling = false;
                 }
-            }
-        }
-
-        int diamondsLevel = ModEnchantments.level(ModEnchantments.DIAMONDS, tool);
-        if (diamondsLevel > 0 && isStoneBlock(state)) {
-            float chance = diamondsLevel * 0.01F;
-            if (player.getRandom().nextFloat() < chance) {
-                Level level = player.level();
-                ItemEntity diamond = new ItemEntity(level,
-                        event.getPos().getX() + 0.5,
-                        event.getPos().getY() + 0.5,
-                        event.getPos().getZ() + 0.5,
-                        new ItemStack(Items.DIAMOND));
-                level.addFreshEntity(diamond);
             }
         }
     }
@@ -493,11 +494,6 @@ public class CommonEventHandler {
         }
     }
 
-    private static boolean isStoneBlock(BlockState state) {
-        return state.is(BlockTags.BASE_STONE_OVERWORLD)
-                || state.is(BlockTags.BASE_STONE_NETHER);
-    }
-
     @SubscribeEvent
     public static void onLivingDeath(LivingDeathEvent event) {
         LivingEntity entity = event.getEntity();
@@ -514,16 +510,23 @@ public class CommonEventHandler {
         });
     }
 
-    @SubscribeEvent
-    public static void onLivingAttack(LivingAttackEvent event) {
+    /**
+     * Spear breakage and potion coatings, for a melee hit that LANDED. This used LivingAttackEvent, which fires at the
+     * very start of hurt(), before the hurt-cooldown and invulnerability checks: spam-clicking a mob still in its hurt
+     * cooldown broke spears and spent coating charges (and applied the potion) on hits that did nothing, and another
+     * mod cancelling the attack came too late. LivingHurtEvent fires once those checks have passed; LOWEST and not
+     * called when cancelled, so other mods have had their say.
+     */
+    @SubscribeEvent(priority = EventPriority.LOWEST)
+    public static void onLivingAttack(LivingHurtEvent event) {
         Entity source = event.getSource().getEntity();
         if (!(source instanceof Player player))
             return;
         if (player.level().isClientSide)
             return;
 
-        // Only direct melee hits use the held weapon. LivingAttackEvent also fires for the player's arrows and thrown
-        // spears (their getEntity() is the player too), which broke the spear in hand when a thrown spear landed and
+        // Only direct melee hits use the held weapon. The hurt event also fires for the player's arrows and thrown
+        // spears (the damage source's getEntity() is the player too), which broke the spear in hand when a thrown spear landed and
         // spent potion-coating charges on bow shots.
         if (event.getSource().getDirectEntity() != player)
             return;
