@@ -38,6 +38,9 @@ public class ModConfig {
                 public final ForgeConfigSpec.DoubleValue crossbowDmgMod;
                 public final ForgeConfigSpec.DoubleValue battleAxeSpd;
                 public final ForgeConfigSpec.DoubleValue nunchakuSpd;
+                public final ForgeConfigSpec.BooleanValue nunchakuComboScalesWeaponDamage;
+                public final ForgeConfigSpec.DoubleValue nunchakuComboStart;
+                public final ForgeConfigSpec.DoubleValue nunchakuComboCap;
                 public final ForgeConfigSpec.DoubleValue hammerSpd;
                 public final ForgeConfigSpec.DoubleValue daggerSpd;
                 public final ForgeConfigSpec.DoubleValue spearSpd;
@@ -99,6 +102,7 @@ public class ModConfig {
                 public final ForgeConfigSpec.DoubleValue rangeVelocity;
                 public final ForgeConfigSpec.BooleanValue preventTunnelingBlockEntities;
 
+                public final ForgeConfigSpec.BooleanValue enableWeaponCoating;
                 public final ForgeConfigSpec.IntValue potionHitsBase;
                 public final ForgeConfigSpec.IntValue potionHitsMax;
                 public final ForgeConfigSpec.DoubleValue potionDurationDivisor;
@@ -173,6 +177,19 @@ public class ModConfig {
                                         .defineInRange("battleAxeSpd", 1.25, 0.1, 10.0);
                         nunchakuSpd = builder.comment("Attack delay factor for nunchaku.")
                                         .defineInRange("nunchakuSpd", 0.3, 0.1, 10.0);
+                        nunchakuComboScalesWeaponDamage = builder.comment(
+                                        "How the nunchaku combo changes damage. Each hit in a combo adds 0.1 (+0.05 per Combo enchantment",
+                                        "level); the combo resets 30 ticks after the last hit.",
+                                        "false: original Better Survival, the whole hit is multiplied by 1 + combo (up to x2).",
+                                        "true: per-hit scaling, the weapon's own damage is multiplied by the combo, starting at",
+                                        "nunchakuComboStart and climbing each hit up to nunchakuComboCap. Flat bonuses (enchantments,",
+                                        "+8 vs dragons) aren't scaled. Needs Progressive Mechanics Library to scale only the weapon",
+                                        "damage; without it the whole hit is scaled.")
+                                        .define("nunchakuComboScalesWeaponDamage", false);
+                        nunchakuComboStart = builder.comment("Per-hit scaling: weapon damage multiplier of the first hit of a combo.")
+                                        .defineInRange("nunchakuComboStart", 0.1, 0.0, 10.0);
+                        nunchakuComboCap = builder.comment("Per-hit scaling: highest weapon damage multiplier a combo can reach.")
+                                        .defineInRange("nunchakuComboCap", 2.0, 0.1, 10.0);
                         hammerSpd = builder.comment("Attack delay factor for hammers.")
                                         .defineInRange("hammerSpd", 1.35, 0.1, 10.0);
                         daggerSpd = builder.comment("Attack delay factor for daggers.")
@@ -187,7 +204,10 @@ public class ModConfig {
 
                         builder.pop();
 
-                        builder.comment("Enchantment settings").push("enchantments");
+                        builder.comment("Enchantment settings",
+                                        "A max level of 0 turns the enchantment off completely: it isn't registered, so no loot, trade,",
+                                        "enchanting table or command can give it. Changing a max level to or from 0 needs a game restart.")
+                                        .push("enchantments");
 
                         assassinateLevel = builder.defineInRange("assassinateMaxLevel", 3, 0, 10);
                         agilityLevel = builder.defineInRange("agilityMaxLevel", 2, 0, 10);
@@ -251,6 +271,13 @@ public class ModConfig {
 
                         builder.comment("Potion Coating settings").push("potion_coating");
 
+                        enableWeaponCoating = builder.comment(
+                                        "Master switch for weapon potion coating: dipping a sword or a BetterSurvival weapon",
+                                        "into a potion cauldron so it applies that potion on hit.",
+                                        "When false, dipping does nothing, coated weapons apply no effect and the coating",
+                                        "tooltip is hidden; existing coating data is kept and works again once re-enabled.",
+                                        "Tipped arrows, bottle filling and the other cauldron uses are not affected.")
+                                        .define("enableWeaponCoating", true);
                         potionHitsBase = builder.comment(
                                         "Base number of charges (hits) added when dipping a weapon in a cauldron.")
                                         .defineInRange("potionHitsBase", 10, 1, 1000);
@@ -328,8 +355,8 @@ public class ModConfig {
 
                         guardStaminaEnabled = builder.comment(
                                         "Enable guard stamina. When false, attacking while blocking costs nothing and "
-                                                        + "there is no guard break.")
-                                        .define("guardStaminaEnabled", true);
+                                                        + "there is no guard break. Off by default.")
+                                        .define("guardStaminaEnabled", false);
                         guardStaminaMax = builder.comment("Maximum guard stamina.")
                                         .defineInRange("guardStaminaMax", 140.0, 1.0, 100000.0);
                         guardStaminaAttackCost = builder.comment("Stamina spent per main-hand attack while blocking.")
@@ -381,8 +408,8 @@ public class ModConfig {
                         attackWhileBlocking = builder.comment(
                                         "Master switch for attacking with the main hand while blocking with an OFF-HAND shield "
                                                         + "(restores vanilla sword-and-board that Better Combat otherwise locks out).",
-                                        "When false the whole feature is disabled and the weapon list below is ignored.")
-                                        .define("attackWhileBlocking", true);
+                                        "When false the whole feature is disabled and the weapon list below is ignored. Off by default.")
+                                        .define("attackWhileBlocking", false);
                         shieldAttackWhitelist = builder.comment(
                                         "List mode for the weapon rules below. false = blacklist (listed weapons CANNOT "
                                                         + "attack while blocking, everything else can); true = whitelist (only listed "

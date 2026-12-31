@@ -1,5 +1,6 @@
 package com.mx.bettersurvival.blocks;
 
+import com.mx.bettersurvival.config.ModConfig;
 import com.mx.bettersurvival.init.ModBlocks;
 import com.mx.bettersurvival.init.ModPotions;
 import com.mx.bettersurvival.items.CustomWeaponItem;
@@ -98,12 +99,9 @@ public class PotionCauldronBlock extends AbstractCauldronBlock implements net.mi
             if (result.isEmpty())
                 return InteractionResult.PASS;
 
-            stack.shrink(1);
-            if (stack.isEmpty()) {
-                player.setItemInHand(hand, result);
-            } else if (!player.getInventory().add(result)) {
-                player.drop(result, false);
-            }
+            // vanilla's bottle filling: uses the bottle up in survival, keeps it in creative (and only adds the
+            // filled potion if the inventory doesn't have one yet), like a water cauldron
+            player.setItemInHand(hand, net.minecraft.world.item.ItemUtils.createFilledResult(stack, player, result));
             level.playSound(null, pos, SoundEvents.BOTTLE_FILL, SoundSource.BLOCKS, 1.0F, 1.0F);
             decreaseLevel(state, level, pos);
             return InteractionResult.SUCCESS;
@@ -161,7 +159,8 @@ public class PotionCauldronBlock extends AbstractCauldronBlock implements net.mi
             BlockHitResult hit) {
         ItemStack stack = player.getItemInHand(hand);
 
-        if (stack.getItem() instanceof SwordItem || stack.getItem() instanceof CustomWeaponItem) {
+        if ((stack.getItem() instanceof SwordItem || stack.getItem() instanceof CustomWeaponItem)
+                && ModConfig.COMMON.enableWeaponCoating.get()) {
             if (level.isClientSide)
                 return InteractionResult.SUCCESS;
             BlockEntity be = level.getBlockEntity(pos);
