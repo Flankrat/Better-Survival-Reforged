@@ -64,7 +64,7 @@
   "enchantment.bettersurvival.rapidfire.desc": "Draws the bow faster.",
   "enchantment.bettersurvival.range.desc": "Arrows fly faster and farther.",
   "enchantment.bettersurvival.tunneling.desc": "Also mines the blocks around the one you break, unless they are harder than it.",
-  "enchantment.bettersurvival.diamonds.desc": "Mining stone has a small chance to drop a diamond.",
+  "enchantment.bettersurvival.diamonds.desc": "Mining ore has a small chance to also drop a diamond.",
   "enchantment.bettersurvival.versatility.desc": "Mines blocks the tool isn't made for faster.",
   "enchantment.bettersurvival.agility.desc": "Increases your movement speed.",
   "enchantment.bettersurvival.highjump.desc": "Makes you jump higher.",
